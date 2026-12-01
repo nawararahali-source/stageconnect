@@ -1,0 +1,98 @@
+<nav class="navbar">
+  <div class="navbar-container">
+    <!-- Logo -->
+    <a routerLink="/dashboard" class="navbar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <span class="logo-text">StageConnect <span class="logo-accent">AI</span></span>
+    </a>
+
+    <!-- Desktop Menu -->
+    <div class="navbar-menu desktop-menu">
+      <a 
+        *ngFor="let item of navItems"
+        class="nav-link"
+        [routerLink]="item.id === 'dashboard' ? '/dashboard' : item.id === 'messages' ? '/messages' : '/profile'"
+        [queryParams]="item.id === 'dashboard' || item.id === 'messages' ? null : { section: item.id }"
+        ariaCurrentWhenActive="page"
+      >
+        {{ item.label }}
+      </a>
+    </div>
+
+    <!-- User Menu -->
+    <div class="navbar-user">
+      <div class="user-dropdown" [class.open]="isUserDropdownOpen">
+        <button class="user-trigger" (click)="isUserDropdownOpen = !isUserDropdownOpen">
+          <img *ngIf="userAvatar" [src]="userAvatar" [alt]="userName" class="user-avatar-img">
+          <span *ngIf="!userAvatar" class="user-avatar-initials">{{ initials }}</span>
+          <span class="user-name">{{ userName }}</span>
+          <svg class="dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        
+        <div class="dropdown-menu" *ngIf="isUserDropdownOpen">
+          <button class="dropdown-item" (click)="onLogout()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 12 21 12 17"/>
+              <line x1="12" y1="12" x2="12" y2="12"/>
+            </svg>
+            Déconnexion
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu Toggle -->
+      <button class="mobile-menu-toggle" (click)="toggleMobileMenu()" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Menu Panel -->
+  <div class="mobile-menu-panel" [class.open]="isMobileMenuOpen" *ngIf="isMobileMenuOpen">
+    <div class="mobile-menu-backdrop" (click)="closeMobileMenu()"></div>
+    <div class="mobile-menu-content">
+      <div class="mobile-menu-header">
+        <span class="mobile-menu-title">Menu</span>
+        <button class="mobile-menu-close" (click)="closeMobileMenu()" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="mobile-menu-links">
+        <a 
+          *ngFor="let item of navItems"
+          class="mobile-nav-link"
+          [routerLink]="item.id === 'dashboard' ? '/dashboard' : item.id === 'messages' ? '/messages' : '/profile'"
+          [queryParams]="item.id === 'dashboard' || item.id === 'messages' ? null : { section: item.id }"
+          ariaCurrentWhenActive="page"
+          (click)="closeMobileMenu()"
+        >
+          {{ item.label }}
+        </a>
+      </div>
+      <div class="mobile-menu-footer">
+        <button class="mobile-logout-btn" (click)="onLogout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 12 21 12 17"/>
+            <line x1="12" y1="12" x2="12" y2="12"/>
+          </svg>
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>

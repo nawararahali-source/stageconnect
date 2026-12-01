@@ -18,6 +18,7 @@ import {
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartData, ChartOptions } from 'chart.js';
 import { SidebarComponent } from '../shared/sidebar.component';
+import { NavbarComponent } from '../shared/navbar.component';
 import { StatCardComponent } from '../shared/stat-card.component';
 import { ProgressCircleComponent } from '../shared/progress-circle.component';
 import { NotificationToastComponent } from '../shared/notification-toast.component';
@@ -84,7 +85,7 @@ interface DashboardCv {
     CommonModule,
     FormsModule,
     RouterLink,
-    SidebarComponent,
+    NavbarComponent,
     StatCardComponent,
     ProgressCircleComponent,
     NotificationToastComponent,
@@ -137,6 +138,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   isLoadingProfile = true;
   isLoadingSkills = true;
   isLoadingCvs = true;
+  isSidebarCollapsed = false;
   isLoadingOffers = false;
   isLoadingApplications = false;
   isSavingOffer = false;
@@ -165,8 +167,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   offerData: InternshipOfferData = this.emptyOfferForm();
   errorMessage = '';
 
-  // Sidebar state
-  isSidebarCollapsed = false;
+  // Current section for navbar
+  currentSection = 'dashboard';
 
   // Notification state
   showNotification = false;
@@ -189,8 +191,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.isSidebarCollapsed = window.innerWidth <= 1024;
-
     if (!this.authService.isAuthenticated()) {
       this.router.navigate(['/'], { replaceUrl: true });
       return;
@@ -327,8 +327,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   onWindowResize(): void {
-    if (window.innerWidth <= 1024) {
-      this.isSidebarCollapsed = true;
+    // No longer needed with navbar
+  }
+
+  onNavigate(fragment: string): void {
+    this.currentSection = fragment || 'dashboard';
+    if (fragment) {
+      const element = document.getElementById(fragment);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
     }
   }
 

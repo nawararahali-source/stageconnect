@@ -1,16 +1,14 @@
-<div class="dashboard-layout">
-  <!-- Sidebar -->
-  <app-sidebar
-    [isCollapsed]="isSidebarCollapsed"
-    [userRole]="isStudent ? 'student' : 'company'"
+<div class="dashboard-layout" id="top">
+  <!-- Navbar -->
+  <app-navbar
     [userName]="fullName"
     [userAvatar]="profile?.photo_url || ''"
-    (toggleCollapse)="onSidebarToggle()"
+    [userRole]="isStudent ? 'student' : 'company'"
     (logout)="onSidebarLogout()"
-  ></app-sidebar>
+  ></app-navbar>
 
   <!-- Main Content -->
-  <main class="dashboard-main" [class.sidebar-collapsed]="isSidebarCollapsed">
+  <main class="dashboard-main">
     <!-- Notification Toast -->
     <app-notification-toast
       [show]="showNotification"
@@ -20,43 +18,19 @@
       (close)="onNotificationClose()"
     ></app-notification-toast>
 
-    <!-- Topbar -->
-    <header class="topbar">
-      <div class="topbar-left">
-        <button class="sidebar-toggle" type="button" (click)="onSidebarToggle()" aria-label="Toggle sidebar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="3" y1="12" x2="21" y2="12"/>
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <line x1="3" y1="18" x2="21" y2="18"/>
-          </svg>
-        </button>
-        <div class="breadcrumb">
-          <span class="breadcrumb-item">Espace personnel</span>
-          <span class="breadcrumb-separator">/</span>
-          <span class="breadcrumb-item active">Tableau de bord</span>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <a class="account-chip" routerLink="/profile">
-          <img *ngIf="profile?.photo_url" [src]="profile?.photo_url" alt="" class="account-avatar">
-          <span class="account-avatar initials" *ngIf="!profile?.photo_url">{{ initials }}</span>
-          <span class="account-name">{{ fullName }}</span>
-        </a>
-      </div>
-    </header>
-
     <!-- Content -->
     <div class="dashboard-content">
       <div class="error-banner" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
 
       <!-- Welcome Banner -->
-      <section class="welcome-banner animate-fade-in">
+      <section id="welcome" class="welcome-banner animate-fade-in">
         <div class="welcome-content">
-          <h1>Bonjour{{ user?.first_name ? ', ' + user?.first_name : '' }} <span>✦</span></h1>
+          <h1>Bonjour<span class="welcome-name">{{ user?.first_name ? ', ' + user?.first_name : '' }}</span> <span class="welcome-sparkle">✦</span></h1>
           <p>Retrouvez ici votre profil, vos compétences, votre CV et tout votre parcours.</p>
           <a class="btn btn-primary" routerLink="/profile">
             {{ isLoadingProfile ? 'Chargement...' : (hasProfile ? 'Gérer mon profil' : 'Créer mon profil') }}
           </a>
+          <a class="btn btn-secondary" routerLink="/messages">Messages</a>
         </div>
         <div class="welcome-visual">
           <div class="visual-orbit orbit-1"></div>
@@ -69,36 +43,8 @@
         </div>
       </section>
 
-      <section class="profile-completion-card" *ngIf="isStudent && !isLoadingProfile" aria-labelledby="dashboard-profile-completion-title">
-        <div class="profile-completion-heading">
-          <div>
-            <h2 id="dashboard-profile-completion-title">Profil complété à {{ profileCompletionPercentage }} %</h2>
-            <p>Un profil détaillé aide les entreprises à mieux découvrir votre parcours.</p>
-          </div>
-          <a class="btn btn-primary" routerLink="/profile">Compléter mon profil</a>
-        </div>
-        <div class="profile-completion-track" role="progressbar"
-          [attr.aria-valuenow]="profileCompletionPercentage" aria-valuemin="0" aria-valuemax="100"
-          [attr.aria-label]="'Profil complété à ' + profileCompletionPercentage + ' %'">
-          <span [style.width.%]="profileCompletionPercentage"></span>
-        </div>
-        <div class="profile-completion-tips" *ngIf="profileMissingItems.length">
-          <strong>Pour améliorer votre profil :</strong>
-          <div class="profile-completion-links">
-            <a *ngFor="let item of profileMissingItems"
-              [routerLink]="['/profile']"
-              [fragment]="getProfileCompletionFragment(item)">
-              {{ item }} →
-            </a>
-          </div>
-        </div>
-        <p class="profile-completion-complete" *ngIf="!profileMissingItems.length">
-          Votre profil étudiant est complet.
-        </p>
-      </section>
-
       <!-- Stats Grid -->
-      <section class="stats-grid animate-slide-up">
+      <section id="stats" class="stats-grid animate-slide-up">
         <app-stat-card
           label="Profil"
           [value]="hasProfile ? 'Complété' : 'À créer'"
@@ -180,64 +126,140 @@
         ></app-stat-card>
       </section>
 
-      <section class="dashboard-analytics" *ngIf="isCompany" aria-labelledby="company-analytics-title">
-        <div class="analytics-heading">
-          <div>
-            <span class="panel-badge">ANALYSES</span>
-            <h2 id="company-analytics-title">Statistiques des candidatures</h2>
-          </div>
-        </div>
-        <p class="analytics-feedback" *ngIf="isLoadingDashboardStats">Chargement des statistiques…</p>
-        <p class="analytics-error" role="alert" *ngIf="dashboardStatsError">{{ dashboardStatsError }}</p>
-        <div class="analytics-empty" *ngIf="!isLoadingDashboardStats && !dashboardStatsError && companyStats && !hasCompanyChartData">
-          <strong>Aucune candidature à analyser pour le moment</strong>
-          <p>Les graphiques apparaîtront dès que des étudiants postuleront à vos offres.</p>
-        </div>
-        <div class="analytics-grid" *ngIf="!isLoadingDashboardStats && hasCompanyChartData">
-          <article class="analytics-card">
-            <h3>Candidatures par statut</h3>
-            <div class="analytics-chart"><canvas baseChart [type]="'doughnut'" [data]="companyStatusChartData" [options]="statusChartOptions"></canvas></div>
+      <section class="dashboard-explore" *ngIf="isStudent" aria-labelledby="dashboard-explore-title">
+        <header class="dashboard-section-heading">
+          <span class="panel-badge">VOTRE ESPACE</span>
+          <h2 id="dashboard-explore-title">Avancez à votre <span>rythme</span></h2>
+          <p>Retrouvez les éléments essentiels de votre profil et accédez rapidement à vos informations.</p>
+        </header>
+        <div class="quick-access-grid">
+          <article class="quick-access-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+              </svg>
+            </div>
+            <h3>Mon profil</h3>
+            <p>Un profil détaillé aide les entreprises à mieux découvrir votre parcours.</p>
+            <a class="btn btn-primary" routerLink="/profile">Ouvrir <span aria-hidden="true">→</span></a>
           </article>
-          <article class="analytics-card">
-            <h3>Scores de compatibilité</h3>
-            <div class="analytics-chart"><canvas baseChart [type]="'bar'" [data]="scoreDistributionChartData" [options]="barChartOptions"></canvas></div>
+          <article class="quick-access-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="m13 2-3 8h7l-6 12 2-9H6l7-11z"/>
+              </svg>
+            </div>
+            <h3>Mes compétences</h3>
+            <p>Retrouvez les compétences que vous avez ajoutées à votre profil.</p>
+            <a class="btn btn-primary" routerLink="/profile" fragment="skills">Ouvrir <span aria-hidden="true">→</span></a>
           </article>
-          <article class="analytics-card analytics-card-wide">
-            <h3>Candidatures par offre</h3>
-            <div class="analytics-chart analytics-chart-wide"><canvas baseChart [type]="'bar'" [data]="offerApplicationsChartData" [options]="barChartOptions"></canvas></div>
+          <article class="quick-access-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 2v6h6M8 13h8M8 17h8"/>
+              </svg>
+            </div>
+            <h3>Mon CV</h3>
+            <p>Consultez et gérez le CV associé à votre profil.</p>
+            <a class="btn btn-primary" routerLink="/profile" fragment="cv">Ouvrir <span aria-hidden="true">→</span></a>
           </article>
         </div>
       </section>
 
-      <section class="dashboard-analytics student-analytics" *ngIf="isStudent" aria-labelledby="student-analytics-title">
-        <div class="analytics-heading">
-          <div>
-            <span class="panel-badge">ANALYSES</span>
-            <h2 id="student-analytics-title">Mes candidatures</h2>
+      <section class="dashboard-features" *ngIf="isStudent" aria-labelledby="dashboard-features-title">
+        <header class="dashboard-section-heading">
+          <span class="panel-badge">VOS OUTILS</span>
+          <h2 id="dashboard-features-title">Tout pour <span>avancer</span></h2>
+          <p>Organisez les informations qui vous aident à présenter votre parcours.</p>
+        </header>
+        <div class="features-card">
+          <article class="feature-column">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+              </svg>
+            </div>
+            <h3>Mon profil</h3>
+            <ul>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Formation et spécialité</li>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Informations personnelles</li>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Progression du profil</li>
+            </ul>
+          </article>
+          <article class="feature-column">
+            <div class="feature-icon feature-icon-strong">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="m13 2-3 8h7l-6 12 2-9H6l7-11z"/>
+              </svg>
+            </div>
+            <h3>Compétences</h3>
+            <ul>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Compétences ajoutées</li>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Niveau de maîtrise</li>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Éléments du parcours</li>
+            </ul>
+          </article>
+          <article class="feature-column">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="7" width="18" height="14" rx="2"/>
+                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18m-11 0v2h4v-2"/>
+              </svg>
+            </div>
+            <h3>Parcours &amp; projets</h3>
+            <ul>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Expériences et projets</li>
+              <li><span class="feature-check" aria-hidden="true">✓</span>CV associé au profil</li>
+              <li><span class="feature-check" aria-hidden="true">✓</span>Suivi des candidatures</li>
+            </ul>
+          </article>
+          <div class="features-actions">
+            <a class="btn btn-primary" routerLink="/profile">Gérer mon profil</a>
+            <a class="btn btn-secondary" routerLink="/messages">Accéder aux messages</a>
           </div>
         </div>
-        <p class="analytics-feedback" *ngIf="isLoadingDashboardStats">Chargement des statistiques…</p>
-        <p class="analytics-error" role="alert" *ngIf="dashboardStatsError">{{ dashboardStatsError }}</p>
-        <div class="analytics-empty" *ngIf="!isLoadingDashboardStats && !dashboardStatsError && studentStats && !hasStudentChartData">
-          <strong>Vous n’avez pas encore envoyé de candidature</strong>
-          <p>Postulez à une offre pour voir ici le suivi de vos candidatures.</p>
+      </section>
+
+      <section class="profile-completion-card" *ngIf="isStudent && !isLoadingProfile" id="profile" aria-labelledby="dashboard-profile-completion-title">
+        <div class="profile-completion-heading">
+          <div>
+            <h2 id="dashboard-profile-completion-title">Profil complété à {{ profileCompletionPercentage }} %</h2>
+            <p>Un profil détaillé aide les entreprises à mieux découvrir votre parcours.</p>
+          </div>
+          <a class="btn btn-primary" routerLink="/profile">Compléter mon profil</a>
         </div>
-        <article class="analytics-card student-status-card" *ngIf="!isLoadingDashboardStats && hasStudentChartData">
-          <h3>Répartition par statut</h3>
-          <div class="analytics-chart"><canvas baseChart [type]="'doughnut'" [data]="studentStatusChartData" [options]="statusChartOptions"></canvas></div>
-        </article>
+        <div class="profile-completion-track" role="progressbar"
+          [attr.aria-valuenow]="profileCompletionPercentage" aria-valuemin="0" aria-valuemax="100"
+          [attr.aria-label]="'Profil complété à ' + profileCompletionPercentage + ' %'">
+          <span [style.width.%]="profileCompletionPercentage"></span>
+        </div>
+        <div class="profile-completion-tips" *ngIf="profileMissingItems.length">
+          <strong>Pour améliorer votre profil :</strong>
+          <div class="profile-completion-links">
+            <a *ngFor="let item of profileMissingItems"
+              [routerLink]="['/profile']"
+              [fragment]="getProfileCompletionFragment(item)">
+              {{ item }} →
+            </a>
+          </div>
+        </div>
+        <p class="profile-completion-complete" *ngIf="!profileMissingItems.length">
+          Votre profil étudiant est complet.
+        </p>
       </section>
 
       <!-- Student Sections -->
       <ng-container *ngIf="isStudent">
         <!-- Student Offers Section -->
         <section class="panel" id="student-offers">
-          <div class="panel-header">
-            <div>
-              <span class="panel-badge">ÉTUDIANT</span>
-              <h2>Offres de stage disponibles</h2>
-            </div>
-          </div>
+          <header class="dashboard-section-heading">
+            <span class="panel-badge">ÉTUDIANT</span>
+            <h2>Offres de stage <span>disponibles</span></h2>
+            <p>Découvrez les opportunités qui correspondent à votre parcours.</p>
+          </header>
 
           <div class="offer-filters" *ngIf="offers.length">
             <label class="offer-search">
@@ -361,12 +383,22 @@
           </div>
           
           <div class="empty-state" *ngIf="!isLoadingOffers && !offers.length">
-            <span class="empty-icon">▣</span>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7">
+                <rect x="5" y="14" width="38" height="27" rx="5"/>
+                <path d="M17 14V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5M5 24h38M20 24v5h8v-5"/>
+              </svg>
+            </span>
             <strong>Aucune offre disponible pour le moment</strong>
             <p>Les nouvelles offres de stage apparaîtront ici.</p>
           </div>
           <div class="empty-state" *ngIf="!isLoadingOffers && offers.length && !filteredStudentOffers.length">
-            <span class="empty-icon">⌕</span>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7">
+                <circle cx="21" cy="21" r="13"/>
+                <path d="m31 31 10 10M15 21h12m-6-6v12"/>
+              </svg>
+            </span>
             <strong>Aucune offre ne correspond à votre recherche</strong>
             <p>Modifiez les mots-clés ou le mode de travail sélectionné.</p>
           </div>
@@ -374,12 +406,11 @@
 
         <!-- Student Applications Section -->
         <section class="panel" id="student-applications">
-          <div class="panel-header">
-            <div>
-              <span class="panel-badge">ÉTUDIANT</span>
-              <h2>Mes candidatures</h2>
-            </div>
-          </div>
+          <header class="dashboard-section-heading">
+            <span class="panel-badge">ÉTUDIANT</span>
+            <h2>Mes <span>candidatures</span></h2>
+            <p>Suivez l’avancement des candidatures envoyées.</p>
+          </header>
           
           <p class="loading-line" *ngIf="isLoadingApplications">Chargement de vos candidatures…</p>
           
@@ -411,7 +442,12 @@
           </div>
           
           <div class="empty-state" *ngIf="!isLoadingApplications && !applications.length">
-            <span class="empty-icon">▤</span>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M14 5h14l9 9v29H14a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z"/>
+                <path d="M28 5v10h9M17 24h14m-14 7h14m-14 7h9"/>
+              </svg>
+            </span>
             <strong>Vous n'avez pas encore postulé</strong>
             <p>Consultez les offres disponibles et envoyez votre première candidature.</p>
             <a class="btn btn-outline" href="#student-offers">Voir les offres</a>
@@ -423,15 +459,14 @@
       <ng-container *ngIf="isCompany">
         <!-- Company Offers Section -->
         <section class="panel" id="offers">
-          <div class="panel-header">
-            <div>
-              <span class="panel-badge">ENTREPRISE</span>
-              <h2>Mes offres de stage</h2>
-            </div>
+          <header class="dashboard-section-heading">
+            <span class="panel-badge">ENTREPRISE</span>
+            <h2>Mes offres de <span>stage</span></h2>
+            <p>Gérez vos offres et suivez leur visibilité auprès des étudiants.</p>
             <button class="btn btn-primary" type="button" *ngIf="!isOfferFormOpen" (click)="openOfferForm()">
               + Ajouter une offre
             </button>
-          </div>
+          </header>
 
           <div class="offer-feedback success-feedback" *ngIf="offerMessage">{{ offerMessage }}</div>
           <div class="offer-feedback error-feedback" *ngIf="offerErrorMessage">{{ offerErrorMessage }}</div>
@@ -532,7 +567,12 @@
           </div>
           
           <div class="empty-state" *ngIf="!isLoadingOffers && !offers.length && !isOfferFormOpen">
-            <span class="empty-icon">▣</span>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7">
+                <rect x="5" y="14" width="38" height="27" rx="5"/>
+                <path d="M17 14V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5M5 24h38M20 24v5h8v-5"/>
+              </svg>
+            </span>
             <strong>Pas encore d'offre de stage</strong>
             <p>Ajoutez une offre pour présenter vos stages aux étudiants.</p>
             <button class="btn btn-primary" type="button" (click)="openOfferForm()">Créer ma première offre</button>
@@ -541,11 +581,10 @@
 
         <!-- Company Applications Section with AI Matching -->
         <section class="panel" id="company-applications">
-          <div class="panel-header">
-            <div>
-              <span class="panel-badge">ENTREPRISE</span>
-              <h2>Candidatures reçues</h2>
-            </div>
+          <header class="dashboard-section-heading">
+            <span class="panel-badge">ENTREPRISE</span>
+            <h2>Candidatures <span>reçues</span></h2>
+            <p>Consultez les profils et les réponses des candidats.</p>
             <div class="matching-controls" *ngIf="matchingOffers.length">
               <label for="matching-offer">Offre à analyser</label>
               <select
@@ -567,7 +606,7 @@
             <p class="loading-line" *ngIf="!isLoadingApplications && applications.length && !isLoadingOffers && !matchingOffers.length">
               Aucune candidature n’est associée aux offres chargées.
             </p>
-          </div>
+          </header>
           
           <div class="offer-feedback success-feedback" *ngIf="applicationMessage">{{ applicationMessage }}</div>
           <div class="offer-feedback error-feedback" *ngIf="applicationErrorMessage">{{ applicationErrorMessage }}</div>
@@ -690,12 +729,106 @@
           </div>
           
           <div class="empty-state" *ngIf="!isLoadingApplications && !applications.length">
-            <span class="empty-icon">▤</span>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M14 5h14l9 9v29H14a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z"/>
+                <path d="M28 5v10h9M17 24h14m-14 7h14m-14 7h9"/>
+              </svg>
+            </span>
             <strong>Aucune candidature reçue</strong>
             <p>Vos candidatures apparaîtront ici une fois que les étudiants auront postulé à vos offres.</p>
           </div>
         </section>
       </ng-container>
+
+      <section class="dashboard-analytics" *ngIf="isCompany" aria-labelledby="company-analytics-title">
+        <header class="dashboard-section-heading">
+          <span class="panel-badge">ANALYSES</span>
+          <h2 id="company-analytics-title">Statistiques des <span>candidatures</span></h2>
+          <p>Suivez les réponses reçues sur vos offres.</p>
+        </header>
+        <p class="analytics-feedback" *ngIf="isLoadingDashboardStats">Chargement des statistiques…</p>
+        <p class="analytics-error" role="alert" *ngIf="dashboardStatsError">{{ dashboardStatsError }}</p>
+        <div class="analytics-empty" *ngIf="!isLoadingDashboardStats && !dashboardStatsError && companyStats && !hasCompanyChartData">
+          <strong>Aucune candidature à analyser pour le moment</strong>
+          <p>Les graphiques apparaîtront dès que des étudiants postuleront à vos offres.</p>
+        </div>
+        <div class="analytics-grid" *ngIf="!isLoadingDashboardStats && hasCompanyChartData">
+          <article class="analytics-card">
+            <h3>Candidatures par statut</h3>
+            <div class="analytics-chart"><canvas baseChart [type]="'doughnut'" [data]="companyStatusChartData" [options]="statusChartOptions"></canvas></div>
+          </article>
+          <article class="analytics-card">
+            <h3>Scores de compatibilité</h3>
+            <div class="analytics-chart"><canvas baseChart [type]="'bar'" [data]="scoreDistributionChartData" [options]="barChartOptions"></canvas></div>
+          </article>
+          <article class="analytics-card analytics-card-wide">
+            <h3>Candidatures par offre</h3>
+            <div class="analytics-chart analytics-chart-wide"><canvas baseChart [type]="'bar'" [data]="offerApplicationsChartData" [options]="barChartOptions"></canvas></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="dashboard-analytics student-analytics" *ngIf="isStudent" id="applications" aria-labelledby="student-analytics-title">
+        <header class="dashboard-section-heading">
+          <span class="panel-badge">ANALYSES</span>
+          <h2 id="student-analytics-title">Mes <span>candidatures</span></h2>
+          <p>Consultez la répartition des réponses à vos demandes.</p>
+        </header>
+        <p class="analytics-feedback" *ngIf="isLoadingDashboardStats">Chargement des statistiques…</p>
+        <p class="analytics-error" role="alert" *ngIf="dashboardStatsError">{{ dashboardStatsError }}</p>
+        <div class="analytics-empty" *ngIf="!isLoadingDashboardStats && !dashboardStatsError && studentStats && !hasStudentChartData">
+          <strong>Vous n’avez pas encore envoyé de candidature</strong>
+          <p>Postulez à une offre pour voir ici le suivi de vos candidatures.</p>
+        </div>
+        <article class="analytics-card student-status-card" *ngIf="!isLoadingDashboardStats && hasStudentChartData">
+          <h3>Répartition par statut</h3>
+          <div class="analytics-chart"><canvas baseChart [type]="'doughnut'" [data]="studentStatusChartData" [options]="statusChartOptions"></canvas></div>
+        </article>
+      </section>
     </div>
   </main>
+
+  <footer class="dashboard-footer">
+    <div class="footer-content">
+      <div class="footer-brand">
+        <a class="footer-logo" routerLink="/dashboard">StageConnect</a>
+        <p>Un espace pour présenter votre parcours et suivre vos opportunités professionnelles.</p>
+        <div class="footer-socials" aria-label="Réseaux sociaux">
+          <a href="#" aria-label="Réseau professionnel">in</a>
+          <a href="#" aria-label="Réseau social">x</a>
+          <a href="#" aria-label="Partage photo">◎</a>
+          <a href="#" aria-label="Communauté">f</a>
+        </div>
+      </div>
+      <nav class="footer-links" aria-label="Navigation">
+        <h2>EXPLORER</h2>
+        <a routerLink="/dashboard">Tableau de bord</a>
+        <a routerLink="/profile">Mon profil</a>
+        <a routerLink="/messages">Messages</a>
+      </nav>
+      <nav class="footer-links" aria-label="Espace étudiant">
+        <h2>MON ESPACE</h2>
+        <a routerLink="/profile" fragment="skills">Compétences</a>
+        <a routerLink="/profile" fragment="portfolio">Parcours &amp; projets</a>
+        <a routerLink="/profile" fragment="cv">Mon CV</a>
+      </nav>
+      <nav class="footer-links" aria-label="Raccourcis">
+        <h2>RACCOURCIS</h2>
+        <a routerLink="/dashboard" fragment="student-offers">Offres de stage</a>
+        <a routerLink="/dashboard" fragment="student-applications">Candidatures</a>
+        <a routerLink="/messages">Contacter l’équipe</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copyright">© STAGECONNECT · TOUS DROITS RÉSERVÉS</span>
+      <span class="footer-status"><span aria-hidden="true"></span>Statut : opérationnel</span>
+    </div>
+  </footer>
+
+  <a class="back-to-top" href="#top" aria-label="Remonter en haut">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+      <path d="m6 14 6-6 6 6M12 8v12"/>
+    </svg>
+  </a>
 </div>

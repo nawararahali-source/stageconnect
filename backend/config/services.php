@@ -34,4 +34,11 @@ return [
         'url' => env('ML_SERVICE_URL', 'http://127.0.0.1:8001'),
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3-flash-preview'),
+        'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.7-flash'),
+        'retry_delays' => [1, 2],
+    ],
+
 ];

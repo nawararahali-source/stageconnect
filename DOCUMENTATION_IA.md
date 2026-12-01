@@ -77,7 +77,8 @@ Ouvrir le fichier `backend/.env` et ajouter les lignes suivantes :
 
 ```env
 GEMINI_API_KEY=votre_clé_api_ici
-GEMINI_MODEL=gemini-3.6-flash
+GEMINI_MODEL=gemini-3-flash-preview
+GEMINI_FALLBACK_MODEL=gemini-3.7-flash
 ```
 
 **Important** :
@@ -95,17 +96,16 @@ php artisan serve
 
 ### 2. Alternative : Utiliser un autre modèle Gemini
 
-Si vous souhaitez utiliser un autre modèle Gemini, modifiez la variable d'environnement :
+Le modèle principal utilise `gemini-3-flash-preview` (testé avec la clé configurée et une génération complète de lettre) et bascule vers `gemini-3.7-flash` après deux échecs temporaires (HTTP 429 ou 503). Les tentatives attendent respectivement 1 puis 2 secondes. Ces paramètres sont configurés dans `backend/config/services.php`.
+
+Si vous souhaitez utiliser d'autres modèles disponibles avec votre clé, modifiez les variables d'environnement :
 
 ```env
-GEMINI_MODEL=gemini-3.7-flash
+GEMINI_MODEL=gemini-3-flash-preview
+GEMINI_FALLBACK_MODEL=gemini-3.7-flash
 ```
 
-**Modèles disponibles sur Free Tier** :
-- `gemini-3.6-flash` - Rapide et économique (recommandé, modèle par défaut)
-- `gemini-3.7-flash` - Plus puissant mais peut être surchargé
-- `gemini-3.5-flash` - Modèle précédent
-- `gemini-3.5-flash-lite` - Plus léger
+Le message technique renvoyé par Gemini (statut HTTP et détail d'erreur) est journalisé côté backend. Le frontend reçoit un message adapté à la surcharge temporaire, au quota dépassé ou à une configuration invalide.
 
 ## Flux de données
 
@@ -163,8 +163,7 @@ Le prompt inclut :
    - Le CV est stocké mais son contenu n'est pas extrait
    - Pour une implémentation future, installer un package comme `smalot/pdfparser`
 
-2. **Modèle IA** : Utilise gemini-3.8-flash par défaut
-   - Peut être changé dans le `.env` pour gemini-3.8-pro ou autre modèle
+2. **Modèle IA** : utilise `gemini-3-flash-preview` par défaut, avec `gemini-3.7-flash` comme modèle de secours pour la génération de lettres
 
 3. **Limites Free Tier** : Google Gemini a des limites de requêtes sur le Free Tier
    - Surveiller l'utilisation via le dashboard Google AI Studio

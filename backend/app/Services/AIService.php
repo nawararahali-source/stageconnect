@@ -13,8 +13,8 @@ class AIService
 
     public function __construct()
     {
-        $this->apiKey = (string) env('GEMINI_API_KEY', '');
-        $this->model = env('GEMINI_MODEL', 'gemini-3.6-flash');
+        $this->apiKey = (string) config('services.gemini.api_key', '');
+        $this->model = (string) config('services.gemini.model', 'gemini-flash-latest');
         $this->apiUrl = "https://generativelanguage.googleapis.com/v1beta/interactions";
     }
 
@@ -106,6 +106,9 @@ class AIService
     public function generateCoverLetter(array $studentData, array $offerData): string
     {
         if (empty($this->apiKey)) {
+            Log::error('Gemini cover letter configuration error', [
+                'reason' => 'GEMINI_API_KEY is missing',
+            ]);
             throw new \App\Exceptions\AiUserMessageException('Clé API Gemini non configurée. Vérifiez GEMINI_API_KEY dans le fichier .env.');
         }
 
@@ -120,57 +123,113 @@ class AIService
             'offre' => $offerData,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 
-        try {
-            $response = Http::withHeaders([
-                'x-goog-api-key' => $this->apiKey,
-                'Content-Type' => 'application/json; charset=utf-8',
-            ])->timeout(60)->post($this->apiUrl, [
-                'model' => $this->model,
-                'input' => $prompt,
-            ]);
-        } catch (\Illuminate\Http\Client\ConnectionException $exception) {
-            Log::warning('Gemini cover letter request failed to connect', [
-                'message' => $exception->getMessage(),
-            ]);
-            throw new \App\Exceptions\AiUserMessageException('Le service Gemini est temporairement inaccessible. Veuillez réessayer plus tard.');
-        }
+        $fallbackModel = (string) config('services.gemini.fallback_model', 'gemini-3.7-flash');
+        $retryDelays = array_values(config('services.gemini.retry_delays', [1, 2]));
+        $maxAttempts = count($retryDelays) + 1;
+        $lastStatus = null;
+        $lastApiMessage = '';
+        $connectionFailed = false;
 
-        if (!$response->successful()) {
-            Log::error('Gemini cover letter API error', [
-                'status' => $response->status(),
-                'body' => $response->body(),
-            ]);
+        for ($attempt = 0; $attempt < $maxAttempts; $attempt++) {
+            $model = $maxAttempts > 1 && $attempt === $maxAttempts - 1
+                ? $fallbackModel
+                : $this->model;
 
-            if ($response->status() === 429) {
-                throw new \App\Exceptions\AiUserMessageException('Le quota Gemini est atteint. Veuillez réessayer plus tard.');
+            if ($attempt > 0 && $retryDelays[$attempt - 1] > 0) {
+                sleep((int) $retryDelays[$attempt - 1]);
             }
 
-            if ($response->status() === 503) {
-                throw new \App\Exceptions\AiUserMessageException('Le service Gemini est temporairement indisponible. Veuillez réessayer dans quelques minutes.');
+            try {
+                $response = Http::withHeaders([
+                    'x-goog-api-key' => $this->apiKey,
+                    'Content-Type' => 'application/json; charset=utf-8',
+                ])->timeout(60)->post($this->apiUrl, [
+                    'model' => $model,
+                    'input' => $prompt,
+                ]);
+            } catch (\Illuminate\Http\Client\ConnectionException $exception) {
+                $connectionFailed = true;
+                $lastStatus = null;
+                $lastApiMessage = $exception->getMessage();
+
+                Log::warning('Gemini cover letter request failed to connect', [
+                    'attempt' => $attempt + 1,
+                    'model' => $model,
+                    'message' => $lastApiMessage,
+                ]);
+                continue;
             }
 
-            throw new \App\Exceptions\AiUserMessageException('Gemini n’a pas pu générer la lettre (erreur HTTP ' . $response->status() . ').');
-        }
+            if ($response->successful()) {
+                $responseData = $response->json();
+                $letter = is_array($responseData)
+                    ? trim($this->extractContentFromInteractionsResponse($responseData))
+                    : '';
 
-        $responseData = $response->json();
-        $letter = is_array($responseData)
-            ? trim($this->extractContentFromInteractionsResponse($responseData))
-            : '';
+                if ($letter === '') {
+                    Log::warning('Gemini cover letter response was empty', [
+                        'status' => $response->status(),
+                        'model' => $model,
+                    ]);
+                    throw new \App\Exceptions\AiUserMessageException('Gemini a renvoyé une réponse vide. Veuillez réessayer.');
+                }
 
-        if ($letter === '') {
-            throw new \App\Exceptions\AiUserMessageException('Gemini a renvoyé une réponse vide. Veuillez réessayer.');
-        }
+                preg_match_all("/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/u", $letter, $words);
+                $wordCount = count($words[0] ?? []);
+                if ($wordCount < 200 || $wordCount > 250) {
+                    Log::warning('Gemini cover letter has an invalid word count', [
+                        'word_count' => $wordCount,
+                        'model' => $model,
+                    ]);
+                    throw new \App\Exceptions\AiUserMessageException('La lettre générée ne respecte pas la longueur demandée. Veuillez la régénérer.');
+                }
 
-        preg_match_all("/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/u", $letter, $words);
-        $wordCount = count($words[0] ?? []);
-        if ($wordCount < 200 || $wordCount > 250) {
-            Log::warning('Gemini cover letter has an invalid word count', [
-                'word_count' => $wordCount,
+                return $letter;
+            }
+
+            $connectionFailed = false;
+            $lastStatus = $response->status();
+            $lastApiMessage = $this->extractErrorMessage($response->body());
+            $retryable = in_array($lastStatus, [429, 503], true);
+
+            Log::log($retryable ? 'warning' : 'error', 'Gemini cover letter API error', [
+                'status' => $lastStatus,
+                'model' => $model,
+                'attempt' => $attempt + 1,
+                'gemini_message' => $lastApiMessage,
             ]);
-            throw new \App\Exceptions\AiUserMessageException('La lettre générée ne respecte pas la longueur demandée. Veuillez la régénérer.');
+
+            if (!$retryable) {
+                throw new \App\Exceptions\AiUserMessageException(
+                    $this->coverLetterErrorMessage($lastStatus)
+                );
+            }
         }
 
-        return $letter;
+        throw new \App\Exceptions\AiUserMessageException(
+            $this->coverLetterErrorMessage($lastStatus, $connectionFailed)
+        );
+    }
+
+    private function coverLetterErrorMessage(?int $status, bool $connectionFailed = false): string
+    {
+        if ($connectionFailed) {
+            return 'Le service Gemini est temporairement inaccessible après plusieurs tentatives. Vérifiez votre connexion puis réessayez.';
+        }
+
+        if ($status === 429) {
+            return 'La limite de requêtes ou le quota Gemini est dépassé. Vérifiez le quota et la facturation du projet, puis réessayez.';
+        }
+
+        if ($status === 503) {
+            return 'Gemini est temporairement surchargé malgré plusieurs tentatives. Veuillez réessayer plus tard.';
+        }
+
+        if (in_array($status, [400, 401, 403, 404], true)) {
+            return 'La configuration Gemini semble invalide. Vérifiez GEMINI_API_KEY, GEMINI_MODEL et le format de la requête dans le backend.';
+        }
+
+        return 'Gemini n’a pas pu générer la lettre (erreur HTTP ' . ($status ?? 'inconnue') . '). Veuillez réessayer.';
     }
 
     /**
